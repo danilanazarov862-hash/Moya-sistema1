@@ -5,12 +5,16 @@ on:
   push:
     branches: [main, master]
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Unpack project
@@ -27,6 +31,32 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fix Java and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("MoyaSistema/app/build.gradle.kts")
+          s = p.read_text()
+
+          needle = "    buildFeatures { compose = true }"
+
+          insert = """    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          kotlinOptions {
+              jvmTarget = "17"
+          }
+
+          """
+
+          if needle not in s:
+              raise SystemExit("Не найден блок buildFeatures")
+
+          p.write_text(s.replace(needle, insert + needle, 1))
+          PY
+
       - name: Build APK
         working-directory: MoyaSistema
         run: gradle --no-daemon :app:assembleDebug
@@ -37,3 +67,4 @@ jobs:
           name: moya-sistema-apk
           path: MoyaSistema/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
