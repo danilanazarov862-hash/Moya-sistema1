@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -5,16 +6,12 @@ on:
   push:
     branches: [main, master]
 
-permissions:
-  contents: read
-  actions: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Unpack project
@@ -32,29 +29,27 @@ jobs:
           gradle-version: '8.9'
 
       - name: Fix Java and Kotlin versions
+        working-directory: MoyaSistema
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          p = Path("MoyaSistema/app/build.gradle.kts")
+          p = Path("app/build.gradle.kts")
           s = p.read_text()
 
-          needle = "    buildFeatures { compose = true }"
+          s = s.replace(
+              '    buildFeatures { compose = true }',
+              '''    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures { compose = true }'''
+          )
 
-          insert = """    compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-          }
-          kotlinOptions {
-              jvmTarget = "17"
-          }
-
-          """
-
-          if needle not in s:
-              raise SystemExit("Не найден блок buildFeatures")
-
-          p.write_text(s.replace(needle, insert + needle, 1))
+          p.write_text(s)
           PY
 
       - name: Build APK
