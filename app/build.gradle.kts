@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "ru.moyasistema.app"
     compileSdk = 35
+
     defaultConfig {
         applicationId = "ru.moyasistema.app"
         minSdk = 26
@@ -14,7 +15,21 @@ android {
         versionCode = 2
         versionName = "1.1"
     }
-    buildFeatures { compose = true }
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 dependencies {
